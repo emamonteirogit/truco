@@ -135,4 +135,209 @@ function modoLocal(){S.nombre=document.getElementById('nombre').value||'Jugador 
 function modoCPU(){S.nombre=document.getElementById('nombre').value||'Yo';S.modo=document.getElementById('modo').value;S.meta=parseInt(document.getElementById('puntos').value);let n=S.modo=='1v1'?2:4;S.players=Array.from({length:n},(_,i)=>({nombre:i==0?S.nombre:'CPU '+(i+1),mano:[]}));S.vsCPU=true;iniciarJuego();}
 function cpuTurno(){if(S.turno==S.soy)return;let idx=S.turno;let p=S.players[idx];if(!p||!p.mano.length)return;setTimeout(()=>{let c=p.mano.splice(Math.floor(Math.random()*p.mano.length),1)[0];S.centro.push({c,jugador:p.nombre,equipo:idx%2});log(p.nombre+' jugó '+c.v+' de '+c.p);avanzarTurno();render();if(S.turno!==S.soy&&S.vsCPU)cpuTurno();},600);}
 </script><script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){if(navigator.userActivation&&navigator.userActivation.isActive)parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script>
+<script>
+// Juego en red: el creador de la sala manda y reparte
+let G = null, HOST = false, CONNS = [], sel = null;
+const el = id => document.getElementById(id);
+const limpio = t => String(t).replace(/[<>&"']/g, "").slice(0, 80);
+const equipo = s => s % 2;
+const nom = t => t === S.soy % 2 ? "NOSOTROS" : "ELLOS";
+
+function datos() {
+  S.nombre = limpio(el("nombre").value || "Yo");
+  S.modo = el("modo").value;
+  S.meta = parseInt(el("puntos").value);
+}
+crearSala = function () {
+  datos(); HOST = true; S.soy = 0;
+  S.codigo = Math.random().toString(36).slice(2, 8).toUpperCase();
+  S.players = [{ nombre: S.nombre, mano: [] }];
+  el("codigoBox").classList.remove("hidden");
+  el("codigoTxt").textContent = "Creando sala…";
+  const peer = S.peer = new Peer("truco-" + S.codigo);
+  peer.on("open", () => {
+    el("codigoTxt").textContent = "CÓDIGO: " + S.codigo;
+    const link = location.origin + location.pathname + "?sala=" + S.codigo;
+    let b = el("wa");
+    if (!b) { b = document.createElement("a"); b.id = "wa"; b.target = "_blank"; b.style.cssText = "display:block;margin:8px 0;padding:12px;border-radius:10px;background:#128c4a;color:#fff;text-align:center;font-weight:700"; el("codigoBox").prepend(b); }
+    b.textContent = "Compartir por WhatsApp";
+    b.href = "https://wa.me/?text=" + encodeURIComponent("Vení al truco, sala " + S.codigo + ": " + link);
+  });
+  peer.on("error", () => alert("Error de conexión. Recargá y creá otra sala."));
+  peer.on("connection", c => c.on("data", d => {
+    if (d.tipo === "join") {
+      const max = S.modo === "1v1" ? 2 : 4;
+      if (G || S.players.length >= max) return c.send({ tipo: "llena" });
+      CONNS.push(c); S.players.push({ nombre: limpio(d.nombre), mano: [] });
+      el("jugadores").textContent = "Jugadores: " + S.players.map(p => p.nombre).join(", ");
+      c.send({ tipo: "bienvenido" });
+    } else if (d.tipo === "accion") {
+      const s = CONNS.indexOf(c) + 1;
+      if (s > 0) ejecutar(s, d.a, d.x);
+    }
+  }));
+};
+unirsePrompt = function () {
+  const cod = new URLSearchParams(location.search).get("sala") || prompt("Código de sala:");
+  if (!cod) return;
+  datos(); HOST = false;
+  el("jugadores").textContent = "Conectando…";
+  const peer = S.peer = new Peer();
+  peer.on("error", () => alert("No encontré la sala. El creador tiene que tener la página abierta."));
+  peer.on("open", () => {
+    const c = peer.connect("truco-" + cod.toUpperCase().trim());
+    CONNS = [c];
+    c.on("open", () => c.send({ tipo: "join", nombre: S.nombre }));
+    c.on("close", () => alert("Se cortó la conexión con la sala."));
+    c.on("data", d => {
+      if (d.tipo === "bienvenido") el("jugadores").textContent = "Conectado. Esperá que empiece la partida.";
+      if (d.tipo === "llena") alert("La sala está llena o ya empezó.");
+      if (d.tipo === "estado") { S.soy = d.soy; G = d.G; pintar(); }
+    });
+  });
+};
+empezar = function () {
+  const max = S.modo === "1v1" ? 2 : 4;
+  if (S.players.length < max) return alert("Faltan jugadores: " + S.players.length + "/" + max);
+  G = { nombres: S.players.map(p => p.nombre), meta: S.meta, pts: [0, 0], mano: -1, log: [] };
+  repartir(); enviar();
+};
+function anotar(t) { G.log = [...G.log.slice(-29), t]; }
+function repartir() {
+  const mazo = crearMazo();
+  G.mano++;
+  G.manos = G.nombres.map(() => mazo.splice(0, 3).map((c, i) => ({ ...c, _i: i })));
+  G.h0 = G.manos.map(m => [...m]);
+  Object.assign(G, { mesa: [], bazas: [], nivel: 1, ultimo: null, envido: false, pend: null, turno: G.mano % G.nombres.length });
+  anotar("--- Mano " + (G.mano + 1) + " ---");
+}
+function sumar(t, n) {
+  G.pts[t] += n;
+  if (G.pts[t] >= G.meta) G.fin = t;
+}
+function cerrar(t, n) {
+  anotar("Mano para el equipo de " + G.nombres[t] + " (+" + n + ")");
+  sumar(t, n);
+  if (G.fin === undefined) repartir();
+}
+function ganador(r) {
+  for (const t of [0, 1]) if (r.filter(x => x === t).length === 2) return t;
+  if (r.length >= 2 && r.includes(-1)) {
+    const f = r.find(x => x !== -1);
+    if (f !== undefined) return f;
+    if (r.length === 3) return G.mano % 2;
+  }
+  return null;
+}
+function ejecutar(s, a, x) {
+  if (!G || G.fin !== undefined) return;
+  if (a === "chat") { anotar("💬 " + G.nombres[s] + ": " + limpio(x)); return enviar(); }
+  const p = G.pend, n = G.nombres.length;
+  if (p) {
+    if (s !== p.resp || (a !== "quiero" && a !== "no")) return;
+    G.pend = null;
+    anotar(G.nombres[s] + (a === "quiero" ? ": ¡Quiero!" : ": No quiero"));
+    if (p.tipo === "truco") {
+      if (a === "quiero") { G.nivel++; G.ultimo = equipo(p.de); }
+      else cerrar(equipo(p.de), G.nivel);
+    } else {
+      G.envido = true;
+      if (a === "no") sumar(equipo(p.de), 1);
+      else {
+        const orden = G.nombres.map((_, i) => (G.mano + i) % n);
+        const pts = G.h0.map(envidoPuntos);
+        const g = orden.reduce((m, i) => pts[i] > pts[m] ? i : m, orden[0]);
+        anotar("Envido: " + G.nombres.map((q, i) => q + " " + pts[i]).join(", "));
+        sumar(equipo(g), p.tipo === "Envido" ? 2 : p.tipo === "Real Envido" ? 3 : G.meta - Math.max(...G.pts));
+      }
+    }
+    return enviar();
+  }
+  if (s !== G.turno) return;
+  if (a === "jugar") {
+    const i = G.manos[s].findIndex(c => c._i === x);
+    if (i < 0) return;
+    const c = G.manos[s].splice(i, 1)[0];
+    G.mesa.push({ c, seat: s });
+    anotar(G.nombres[s] + " jugó " + c.v + " de " + c.p);
+    G.turno = (s + 1) % n;
+    if (G.mesa.length === n) {
+      const top = Math.max(...G.mesa.map(m => jerarquia(m.c)));
+      const altas = G.mesa.filter(m => jerarquia(m.c) === top);
+      const t = altas.every(m => equipo(m.seat) === equipo(altas[0].seat)) ? equipo(altas[0].seat) : -1;
+      G.bazas.push(t);
+      anotar(t < 0 ? "Parda" : "Baza para el equipo de " + G.nombres[altas[0].seat]);
+      G.turno = t < 0 ? G.mano % n : altas[0].seat;
+      G.mesa = [];
+      const g = ganador(G.bazas);
+      if (g !== null) cerrar(g, G.nivel);
+    }
+  } else if (a === "mazo") cerrar(1 - equipo(s), G.nivel);
+  else if (a === "truco" && G.nivel < 4 && G.ultimo !== equipo(s)) {
+    G.pend = { tipo: "truco", de: s, resp: (s + 1) % n, nombre: ["", "Truco", "Retruco", "Vale 4"][G.nivel] };
+    anotar(G.nombres[s] + ": ¡" + G.pend.nombre + "!");
+  } else if (["Envido", "Real Envido", "Falta Envido"].includes(a) && !G.envido && !G.bazas.length && G.manos[s].length === 3) {
+    G.pend = { tipo: a, de: s, resp: (s + 1) % n, nombre: a };
+    anotar(G.nombres[s] + ": ¡" + a + "!");
+  }
+  enviar();
+}
+function enviar() {
+  CONNS.forEach((c, i) => {
+    const s = i + 1;
+    const manos = G.manos.map((m, j) => j === s ? m : m.map(() => null));
+    c.send({ tipo: "estado", soy: s, G: { ...G, manos, h0: null } });
+  });
+  pintar();
+}
+function hacer(a) {
+  if (a === "jugar" && sel === null) return alert("Tocá una carta primero");
+  const x = a === "jugar" ? sel : undefined;
+  sel = null;
+  HOST ? ejecutar(0, a, x) : CONNS[0].send({ tipo: "accion", a, x });
+}
+function pintar() {
+  S.online = true;
+  el("lobby").classList.add("hidden");
+  el("juego").classList.remove("hidden");
+  const yo = S.soy, mio = yo % 2, mias = G.manos[yo];
+  el("ptsNos").textContent = G.pts[mio];
+  el("ptsEllos").textContent = G.pts[1 - mio];
+  el("metaTxt").textContent = " / meta " + G.meta;
+  el("manoN").textContent = G.mano + 1;
+  el("trucoN").textContent = G.nivel;
+  el("turnoTxt").textContent = "Turno: " + G.nombres[G.turno];
+  el("estado").textContent = G.fin !== undefined ? "🏆 ¡Ganó " + nom(G.fin) + "!" : G.pend ? G.nombres[G.pend.de] + " cantó " + G.pend.nombre : G.turno === yo ? "Es tu turno" : "Esperá tu turno";
+  el("centro").innerHTML = G.mesa.map(m => "<div style='text-align:center'>" + cartaHTML(m.c) + "<small>" + G.nombres[m.seat] + "</small></div>").join("");
+  el("rivalInfo").textContent = G.nombres.map((q, i) => i === yo ? "" : q + " 🂠 x" + G.manos[i].length).filter(Boolean).join(" • ");
+  el("mano").innerHTML = mias.map(c => cartaHTML(c)).join("");
+  document.querySelectorAll("#mano .playcard").forEach(k => k.onclick = () => {
+    document.querySelectorAll("#mano .playcard").forEach(o => o.classList.remove("selected"));
+    k.classList.add("selected"); sel = parseInt(k.dataset.idx);
+  });
+  const b = (a, t) => `<button onclick="hacer('${a}')">${t}</button>`;
+  let h = "";
+  if (G.fin === undefined) {
+    if (G.pend) { if (G.pend.resp === yo) h = b("quiero", "Quiero") + b("no", "No quiero"); }
+    else if (G.turno === yo) {
+      h = b("jugar", "▶ Jugar carta");
+      if (!G.envido && !G.bazas.length && mias.length === 3) h += ["Envido", "Real Envido", "Falta Envido"].map(t => b(t, t)).join("");
+      if (G.nivel < 4 && G.ultimo !== mio) h += b("truco", ["", "¡Truco!", "¡Retruco!", "¡Vale 4!"][G.nivel]);
+      h += b("mazo", "Irse al mazo");
+    }
+  }
+  el("acciones").innerHTML = h;
+  el("log").innerHTML = G.log.map(t => "<div>" + t + "</div>").join("");
+  el("log").scrollTop = 9999;
+}
+const chatAntes = enviarChat, fraseAntes = frase;
+function decir(t) { HOST ? ejecutar(0, "chat", t) : CONNS[0].send({ tipo: "accion", a: "chat", x: t }); }
+enviarChat = function () {
+  if (!S.online) return chatAntes();
+  const i = el("chatIn");
+  if (i.value) decir(i.value);
+  i.value = "";
+};
+frase = t => S.online ? decir(t) : fraseAntes(t);
+</script>
 </body></html>
